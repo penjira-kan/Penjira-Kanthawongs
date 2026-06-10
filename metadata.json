@@ -1,0 +1,8 @@
+{
+  "name": "Investment Sim",
+  "description": "เกมจำลองการลงทุนเพื่อการวางแผนการเงิน",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

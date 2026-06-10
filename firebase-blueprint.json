@@ -1,0 +1,115 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile with role details",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["teacher", "student"] },
+        "displayName": { "type": "string" },
+        "isAnonymous": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "role", "createdAt"]
+    },
+    "Class": {
+      "title": "Class",
+      "description": "Classes or rooms created by teachers",
+      "type": "object",
+      "properties": {
+        "classId": { "type": "string" },
+        "teacherId": { "type": "string" },
+        "name": { "type": "string" },
+        "code": { "type": "string" },
+        "currentRound": { "type": "integer" },
+        "status": { "type": "string", "enum": ["active", "ended"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["classId", "teacherId", "name", "code", "createdAt"]
+    },
+    "ClassMember": {
+      "title": "ClassMember",
+      "description": "Students enrolled in a class",
+      "type": "object",
+      "properties": {
+        "memberId": { "type": "string" },
+        "classId": { "type": "string" },
+        "studentId": { "type": "string" },
+        "joinedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["memberId", "classId", "studentId", "joinedAt"]
+    },
+    "GameRound": {
+      "title": "GameRound",
+      "description": "Round settings and history",
+      "type": "object",
+      "properties": {
+        "roundId": { "type": "string" },
+        "classId": { "type": "string" },
+        "roundNumber": { "type": "integer" },
+        "marketScenario": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "active", "completed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["roundId", "classId", "roundNumber", "status", "createdAt"]
+    },
+    "Investment": {
+      "title": "Investment",
+      "description": "Investment allocations by student per round",
+      "type": "object",
+      "properties": {
+        "investmentId": { "type": "string" },
+        "classId": { "type": "string" },
+        "roundNumber": { "type": "integer" },
+        "studentId": { "type": "string" },
+        "cashRemaining": { "type": "number" },
+        "assetsAllocated": { "type": "object" },
+        "submittedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["investmentId", "classId", "roundNumber", "studentId", "submittedAt"]
+    },
+    "Ranking": {
+      "title": "Ranking",
+      "description": "Rankings of students inside a class",
+      "type": "object",
+      "properties": {
+        "rankingId": { "type": "string" },
+        "classId": { "type": "string" },
+        "studentId": { "type": "string" },
+        "studentEmail": { "type": "string" },
+        "totalValue": { "type": "number" },
+        "rank": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["rankingId", "classId", "studentId", "totalValue", "rank", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles"
+    },
+    "/classes/{classId}": {
+      "schema": "Class",
+      "description": "Class classrooms"
+    },
+    "/classMembers/{memberId}": {
+      "schema": "ClassMember",
+      "description": "Enrolled students"
+    },
+    "/gameRounds/{roundId}": {
+      "schema": "GameRound",
+      "description": "Rounds info"
+    },
+    "/investments/{investmentId}": {
+      "schema": "Investment",
+      "description": "User investments"
+    },
+    "/rankings/{rankingId}": {
+      "schema": "Ranking",
+      "description": "Rounds/overall ranking"
+    }
+  }
+}

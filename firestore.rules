@@ -1,0 +1,144 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // 2. Users Collection Rules
+    match /users/{userId} {
+      function isValidUser(data) {
+        return data.uid is string && 
+               data.uid.size() <= 128 && 
+               (data.role == "teacher" || data.role == "student") && 
+               (data.displayName is string || data.displayName == null) &&
+               data.createdAt is timestamp;
+      }
+
+      allow read: if isSignedIn() && (request.auth.uid == userId);
+      allow create: if isSignedIn() && (request.auth.uid == userId) && isValidUser(incoming());
+      allow update: if isSignedIn() && (request.auth.uid == userId) && isValidUser(incoming()) && 
+                    incoming().role == existing().role && 
+                    incoming().uid == existing().uid &&
+                    incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'isAnonymous', 'email']);
+      allow delete: if false;
+    }
+
+    // 3. Classes Collection Rules
+    match /classes/{classId} {
+      function isValidClass(data) {
+        return data.classId is string && 
+               data.classId.size() <= 128 && 
+               data.teacherId is string && 
+               data.teacherId.size() <= 128 && 
+               data.name is string && 
+               data.name.size() <= 100 && 
+               data.code is string && 
+               data.code.size() <= 20 &&
+               data.createdAt is timestamp;
+      }
+
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(classId) && isValidClass(incoming()) && (incoming().teacherId == request.auth.uid);
+      allow update: if isSignedIn() && isValidId(classId) && isValidClass(incoming()) && (existing().teacherId == request.auth.uid) && 
+                    incoming().teacherId == existing().teacherId &&
+                    incoming().classId == existing().classId;
+      allow delete: if isSignedIn() && isValidId(classId) && (existing().teacherId == request.auth.uid);
+    }
+
+    // 4. ClassMembers Collection Rules
+    match /classMembers/{memberId} {
+      function isValidMember(data) {
+        return data.memberId is string && 
+               data.memberId.size() <= 128 && 
+               data.classId is string && 
+               data.classId.size() <= 128 && 
+               data.studentId is string && 
+               data.studentId.size() <= 128 && 
+               data.joinedAt is timestamp;
+      }
+
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(memberId) && isValidMember(incoming()) && (incoming().studentId == request.auth.uid);
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(memberId) && (existing().studentId == request.auth.uid);
+    }
+
+    // 5. GameRounds Collection Rules
+    match /gameRounds/{roundId} {
+      function isValidRound(data) {
+        return data.roundId is string && 
+               data.roundId.size() <= 128 && 
+               data.classId is string && 
+               data.classId.size() <= 128 && 
+               data.roundNumber is int && 
+               data.status is string && 
+               (data.status == "pending" || data.status == "active" || data.status == "completed") &&
+               data.createdAt is timestamp;
+      }
+
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(roundId) && isValidRound(incoming());
+      allow update: if isSignedIn() && isValidId(roundId) && isValidRound(incoming());
+      allow delete: if isSignedIn() && isValidId(roundId);
+    }
+
+    // 6. Investments Collection Rules
+    match /investments/{investmentId} {
+      function isValidInvestment(data) {
+        return data.investmentId is string && 
+               data.investmentId.size() <= 128 && 
+               data.classId is string && 
+               data.classId.size() <= 128 && 
+               data.roundNumber is int && 
+               data.studentId is string && 
+               data.studentId.size() <= 128 && 
+               data.submittedAt is timestamp;
+      }
+
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(investmentId) && isValidInvestment(incoming()) && (incoming().studentId == request.auth.uid);
+      allow update: if isSignedIn() && isValidId(investmentId) && isValidInvestment(incoming()) && (existing().studentId == request.auth.uid) &&
+                    incoming().studentId == existing().studentId;
+      allow delete: if isSignedIn() && isValidId(investmentId) && (existing().studentId == request.auth.uid);
+    }
+
+    // 7. Rankings Collection Rules
+    match /rankings/{rankingId} {
+      function isValidRanking(data) {
+        return data.rankingId is string && 
+               data.rankingId.size() <= 128 && 
+               data.classId is string && 
+               data.classId.size() <= 128 && 
+               data.studentId is string && 
+               data.studentId.size() <= 128 && 
+               data.totalValue is number && 
+               data.rank is int && 
+               data.updatedAt is timestamp;
+      }
+
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(rankingId) && isValidRanking(incoming());
+      allow update: if isSignedIn() && isValidId(rankingId) && isValidRanking(incoming());
+      allow delete: if isSignedIn() && isValidId(rankingId);
+    }
+  }
+}
